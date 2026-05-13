@@ -1,0 +1,58 @@
+name: Radix Application Platform Workflow
+env:
+  APP_NAME: ${{ github.repository }}
+  AWS_REGION: ap-south-1
+  BUILD_IMAGE: ${{ secrets.AWS_ECR_HOST }}/microservice
+  TF_VAR_package_version: 0.1.0.${{ github.sha }}-${{ github.run_id }}
+  TF_VAR_docker_registry: ${{ secrets.AWS_ECR_HOST }}
+
+on:
+  push:
+    paths-ignore:
+      - terraform/*
+    branches: [ main, feature/* ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Run build for RXAP
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout Code"
+        uses: "actions/checkout@v3"
+
+      - name: Set tag
+        id: vars
+        run: echo "::set-output name=tag::${GITHUB_REF#refs/*/}"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Use Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: Login to AWS ECR
+        id: login-ecr
+        run: |
+          aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${{ secrets.AWS_ECR_HOST }}
+
+      - name: Build, tag, and push product image to Amazon ECR
+        id: build-product-image
+        run: |
+          cd products 
+          docker buildx build -t "${{ env.BUILD_IMAGE }}_product":latest .
+          docker push -q "${{ env.BUILD_IMAGE }}_product":latest
+
+      - name: Build, tag, and push order image to Amazon ECR
+        id: build-order-image
+        run: |
+          cd orders
+          docker buildx build -t "${{ env.BUILD_IMAGE }}_order":latest .
+          docker push -q "${{ env.BUILD_IMAGE }}_order":latest
+ 

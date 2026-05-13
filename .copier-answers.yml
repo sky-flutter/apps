@@ -1,0 +1,12 @@
+_commit: c7749df
+_src_path: copier-template/
+ci: Github
+ci_org_available: false
+ci_username: rx_akash
+database: mysql
+port_runOn: 3002
+project_description: This is sample project for cart service
+project_name: cart
+python_version: '3.11'
+repository_name: groceries
+repository_provider: github.com
